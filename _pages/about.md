@@ -36,7 +36,7 @@ We found the following two typical behaviours.
 The first is an aggregation type behaviour. The second is the formation of an ant lane. In the papers, we explain how this is related to lane formation and ant antennas.
 </p>
 <p style='text-align: justify;'> 
-My work has been covered in a news article in <em>Plus</em>, <a href="https://plus.maths.org/could-ants-lead-us-new-methods-data-science"><em>Could ants lead us to new methods in data science?</em></a>
+My work has been covered in a news article in <em>Plus</em> in 2023, <a href="https://plus.maths.org/could-ants-lead-us-new-methods-data-science"><em>Could ants lead us to new methods in data science?</em></a>
 </p>
 <p style='text-align: justify;'> 
 Email: dewit"at"math.univ-lyon1.fr.
