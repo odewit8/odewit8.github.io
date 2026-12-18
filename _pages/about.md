@@ -17,7 +17,7 @@ The title of my PhD thesis is <a href="https://doi.org/10.17863/CAM.124054"><em>
 
 <h1>Research</h1>
 <p style='text-align: justify;'> 
-I am interested in mathematically understanding the emergence of collective behaviour. Examples of this emergent behaviour are lane formation in groups of ants or pedestrians, or flocking in birds.
+I am interested in mathematically understanding the emergence of collective, small-to-large-scale behaviour. Examples of this emergent behaviour are lane formation in groups of ants or pedestrians, or flocking in birds, or galaxy formation.
 <!-- </p>
 <iframe src="https://giphy.com/embed/KJQva3zYQ2rni" width="480" height="269" style="" frameBorder="0" class="giphy-embed" allowFullScreen></iframe><p><a href="https://giphy.com/gifs/tokyo-crossing-shibuya-KJQva3zYQ2rni">Street crossing in Tokyo</a></p>
 <p style='text-align: justify;'>  -->
@@ -25,9 +25,9 @@ I am interested in mathematically understanding the emergence of collective beha
 I focus on analysis and probability.
 </p>
 <p style='text-align: justify;'> 
-In my work I have studied a model for lane forming ants, together with my co-authors (see <a href="https://odewit8.github.io/publications/">Publications</a> for links to papers). 
+See <a href="https://odewit8.github.io/publications/">Publications</a> for links to my papers and interactive simulations.
 </p>
-We found the following two typical behaviours.
+In the model of my PhD thesis for collective ant behaviour, we found the following two typical behaviours.
 <p align="middle">
     <video src="images/tau0.mp4" width="300" autoplay loop muted playsinline></video>
 

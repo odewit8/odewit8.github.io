@@ -50,7 +50,7 @@
       <mo>+</mo><msqrt><mn>2</mn><mi>σ</mi></msqrt>
       <mi mathvariant="normal">d</mi><msubsup><mi>B</mi><mi>t</mi><mi>i</mi></msubsup>
     </math>,
-    simulated live with Euler–Maruyama in your browser.</p>
+    simulated live with Euler–Maruyama in your browser. Note how the assymmetry in the frequency distributions induces a traveling wave in the direction of the assymmetry.</p>
 
   <div class="row">
     <div class="plot">
@@ -69,26 +69,26 @@
         <div class="tip" hidden></div>
       </div>
       <div class="legend">
-        <span><i style="background:#d62728"></i><span id="frequency-label">frequency density ω</span></span>
-        <span><i class="ref"></i><span id="law">standard normal</span></span>
+        <span><i style="background:#d62728"></i><span id="frequency-label">sample proportions</span></span>
+        <span><i class="ref"></i><span id="law">probability 1/3 each</span></span>
       </div>
     </div>
   </div>
 
   <div class="title">Frequency distribution</div>
   <div class="presets">
-    <button id="gaussian" class="on" aria-pressed="true">Standard normal N(0, 1)</button>
-    <button id="discrete" aria-pressed="false">Uniform on {−1, 0, 1}</button>
+    <button id="gaussian" aria-pressed="false">Standard normal N(0, 1)</button>
+    <button id="discrete" class="on" aria-pressed="true">Uniform on {−1, 0, 1}</button>
   </div>
 
   <div class="title">Custom parameters</div>
   <div class="controls" id="controls">
     <label><span>noise <i>σ</i> = <span id="sigma-val"></span></span>
-      <input id="sigma" type="range" min="0.001" max="0.999" step="0.001" value="0.20"></label>
+      <input id="sigma" type="range" min="0.001" max="0.999" step="0.001" value="0.1"></label>
     <label><span>disorder <i>δ</i> = <span id="delta-val"></span></span>
-      <input id="delta" type="range" min="0" max="1" step="0.001" value="0.25"></label>
+      <input id="delta" type="range" min="0" max="1" step="0.001" value="0.1"></label>
     <label><span>number of particles <i>N</i> = <span id="count-val"></span></span>
-      <input id="count" type="range" min="2" max="999" step="1" value="500"></label>
+      <input id="count" type="range" min="2" max="999" step="1" value="300"></label>
   </div>
   <label class="initial">initial phases
     <select id="initial">
@@ -182,7 +182,7 @@ const phase = makePlot('phase', '#1f77b4', () => 1 / TAU);
 const normalDensity = x => Math.exp(-x*x/2) / Math.sqrt(TAU);
 const frequency = makePlot('frequency', '#d62728', normalDensity);
 const support = [-1, 0, 1];
-let discrete = false;
+let discrete = true;
 
 function configure(plot, extent, bins, labels) {
   plot.extent = extent;
