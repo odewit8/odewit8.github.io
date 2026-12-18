@@ -18,9 +18,9 @@ The title of my PhD thesis is <a href="https://doi.org/10.17863/CAM.124054"><em>
 <h1>Research</h1>
 <p style='text-align: justify;'> 
 I am interested in mathematically understanding the emergence of collective behaviour. Examples of this emergent behaviour are lane formation in groups of ants or pedestrians, or flocking in birds.
-</p>
+<!-- </p>
 <iframe src="https://giphy.com/embed/KJQva3zYQ2rni" width="480" height="269" style="" frameBorder="0" class="giphy-embed" allowFullScreen></iframe><p><a href="https://giphy.com/gifs/tokyo-crossing-shibuya-KJQva3zYQ2rni">Street crossing in Tokyo</a></p>
-<p style='text-align: justify;'> 
+<p style='text-align: justify;'>  -->
 <p style='text-align: justify;'> 
 I focus on analysis and probability.
 </p>
@@ -29,8 +29,9 @@ In my work I have studied a model for lane forming ants, together with my co-aut
 </p>
 We found the following two typical behaviours.
 <p align="middle">
-  <img src="images/cluster11.gif" width="300" />
-  <img src="images/lanes11.gif" width="300" /> 
+    <video src="images/tau0.mp4" width="300" autoplay loop muted playsinline></video>
+
+  <video src="images/tau005.mp4" width="300" autoplay loop muted playsinline></video>
 </p>
 <p style='text-align: justify;'> 
 The first is an aggregation type behaviour. The second is the formation of an ant lane. In the papers, we explain how this is related to lane formation and ant antennas.
