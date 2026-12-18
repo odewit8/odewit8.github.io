@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noisy Kuramoto model</title>
+<style>
+  .kuramoto { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #222; max-width: 980px; margin: 0 auto; padding: 12px; }
+  .kuramoto h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .kuramoto p.sub { margin: 0 0 12px; color: #555; font-size: 0.9rem; }
+  .kuramoto .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .kuramoto .plot { flex: 1 1 420px; min-width: 0; }
+  .kuramoto canvas { width: 100%; display: block; }
+  .kuramoto canvas { height: 320px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+  .kuramoto .legend { font-size: 0.85rem; color: #444; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .kuramoto .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+  .kuramoto .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin-top: 14px; font-size: 0.9rem; }
+  .kuramoto .controls label { display: flex; flex-direction: column; gap: 3px; }
+  .kuramoto .presets, .kuramoto .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .kuramoto button { font: inherit; font-size: 0.85rem; padding: 5px 10px; border: 1px solid #bbb; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
+  .kuramoto button:hover { background: #ececec; }
+  .kuramoto button.on { background: #1f77b4; border-color: #1f77b4; color: #fff; }
+  .kuramoto .stats { font-size: 0.8rem; color: #666; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .kuramoto .title { font-weight: 600; font-size: 0.9rem; margin-top: 16px; }
+  .kuramoto .title + .presets, .kuramoto .title + .controls { margin-top: 6px; }
+  .kuramoto .note { font-size: 0.8rem; color: #666; line-height: 1.35; }
+  .kuramoto .chart { position: relative; }
+  .kuramoto math { max-width: 100%; overflow-x: auto; }
+  .kuramoto canvas { box-sizing: border-box; cursor: crosshair; }
+  .kuramoto .legend .ref { background: repeating-linear-gradient(90deg, #555 0 5px, transparent 5px 9px); }
+  .kuramoto .tip { position: absolute; pointer-events: none; white-space: pre; font-size: 12px; padding: 6px 10px; background: #333; color: white; border-radius: 4px; }
+  .kuramoto .initial { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 0.9rem; }
+  .kuramoto summary { cursor: pointer; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<main class="kuramoto">
+  <h2>Noisy Kuramoto model with disorder</h2>
+  <p class="sub">
+    <math>
+      <mi mathvariant="normal">d</mi><msubsup><mi>θ</mi><mi>t</mi><mi>i</mi></msubsup>
+      <mo>=</mo><mi>δ</mi><msub><mi>ω</mi><mi>i</mi></msub>
+      <mi mathvariant="normal">d</mi><mi>t</mi>
+      <mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac>
+      <msub><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></msub>
+      <mi>sin</mi><mo>(</mo><msubsup><mi>θ</mi><mi>t</mi><mi>i</mi></msubsup>
+      <mo>−</mo><msubsup><mi>θ</mi><mi>t</mi><mi>j</mi></msubsup><mo>)</mo>
+      <mi mathvariant="normal">d</mi><mi>t</mi>
+      <mo>+</mo><msqrt><mn>2</mn><mi>σ</mi></msqrt>
+      <mi mathvariant="normal">d</mi><msubsup><mi>B</mi><mi>t</mi><mi>i</mi></msubsup>
+    </math>,
+    simulated live with Euler–Maruyama in your browser.</p>
+
+  <div class="row">
+    <div class="plot">
+      <div class="chart">
+        <canvas id="phase" role="img" aria-label="Live histogram of phases from minus pi to pi"></canvas>
+        <div class="tip" hidden></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#1f77b4"></i>phase density θ</span>
+        <span><i class="ref"></i>uniform density 1/(2π)</span>
+      </div>
+    </div>
+    <div class="plot">
+      <div class="chart">
+        <canvas id="frequency" role="img" aria-label="Sampled natural frequencies and theoretical distribution"></canvas>
+        <div class="tip" hidden></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#d62728"></i><span id="frequency-label">frequency density ω</span></span>
+        <span><i class="ref"></i><span id="law">standard normal</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="title">Frequency distribution</div>
+  <div class="presets">
+    <button id="gaussian" class="on" aria-pressed="true">Standard normal N(0, 1)</button>
+    <button id="discrete" aria-pressed="false">Uniform on {−1, 0, 1}</button>
+  </div>
+
+  <div class="title">Custom parameters</div>
+  <div class="controls" id="controls">
+    <label><span>noise <i>σ</i> = <span id="sigma-val"></span></span>
+      <input id="sigma" type="range" min="0.001" max="0.999" step="0.001" value="0.20"></label>
+    <label><span>disorder <i>δ</i> = <span id="delta-val"></span></span>
+      <input id="delta" type="range" min="0" max="1" step="0.001" value="0.25"></label>
+    <label><span>number of particles <i>N</i> = <span id="count-val"></span></span>
+      <input id="count" type="range" min="2" max="999" step="1" value="500"></label>
+  </div>
+  <label class="initial">initial phases
+    <select id="initial">
+      <option value="cluster">Clustered near 0</option>
+      <option value="uniform">Uniform on [−π, π)</option>
+    </select>
+  </label>
+  <div class="buttons">
+    <button id="toggle">Pause</button>
+    <button id="restart" title="Return to the same initial phases and frequencies">Restart</button>
+    <button id="resample" title="Draw new frequencies and restart">Resample frequencies</button>
+  </div>
+  <div class="stats">Δ<i>t</i> = 0.01 &nbsp;·&nbsp; <i>t</i> = <span id="clock">0</span></div>
+  <details class="note">
+    <summary>Simulation details</summary>
+    <p>Frequencies stay fixed during a run. Restart reuses the initial phases and frequencies with fresh noise.
+      Changing <i>N</i> redraws both. Changing the distribution redraws only the frequencies.</p>
+  </details>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const PI = Math.PI, TAU = 2 * PI, DT = 0.01;
+const SPEED = 50; // Model time units per real second.
+const STEP_MS = 1000 * DT / SPEED;
+const PLOT_STEPS = Math.round(SPEED / (8 * DT)); // Eight snapshots per second.
+let N, sigma, delta, theta, initial, omega, cosines, sines, C, S;
+let running = true, steps = 0, lastTime, remainder = 0;
+
+// Marsaglia polar method. Keep the second independent draw for the next call.
+let spare = null;
+function normal() {
+  if (spare !== null) {
+    const z = spare;
+    spare = null;
+    return z;
+  }
+  let x, y, r2;
+  do {
+    x = 2 * Math.random() - 1;
+    y = 2 * Math.random() - 1;
+    r2 = x*x + y*y;
+  } while (r2 >= 1 || r2 === 0);
+  const factor = Math.sqrt(-2 * Math.log(r2) / r2);
+  spare = y * factor;
+  return x * factor;
+}
+
+function wrap(x) {
+  return x - TAU * Math.floor((x + PI) / TAU);
+}
+
+function measure() {
+  let sumC = 0, sumS = 0;
+  for (let i = 0; i < N; i++) {
+    sumC += (cosines[i] = Math.cos(theta[i]));
+    sumS += (sines[i] = Math.sin(theta[i]));
+  }
+  C = sumC / N;
+  S = sumS / N;
+}
+
+function step() {
+  const scale = Math.sqrt(2 * sigma * DT);
+  // All particles use the same pre-step field. The self term cancels exactly.
+  for (let i = 0; i < N; i++) {
+    const drift = delta * omega[i] + S * cosines[i] - C * sines[i];
+    theta[i] = wrap(theta[i] + DT * drift + scale * normal());
+  }
+  steps++;
+  measure();
+}
+
+// Histograms have equal-width bins and integrate to one.
+function makePlot(id, color, reference) {
+  const canvas = byId(id);
+  const plot = { canvas, ctx: canvas.getContext('2d'), color, reference,
+    tip: canvas.nextElementSibling, pointer: null, top: 0 };
+  canvas.addEventListener('pointermove', event => {
+    plot.pointer = event.clientX - canvas.getBoundingClientRect().left;
+    draw(plot);
+  });
+  canvas.addEventListener('pointerleave', () => {
+    plot.pointer = null;
+    draw(plot);
+  });
+  return plot;
+}
+const angleLabels = ['−π', '−π/2', '0', 'π/2', 'π'];
+const phase = makePlot('phase', '#1f77b4', () => 1 / TAU);
+const normalDensity = x => Math.exp(-x*x/2) / Math.sqrt(TAU);
+const frequency = makePlot('frequency', '#d62728', normalDensity);
+const support = [-1, 0, 1];
+let discrete = false;
+
+function configure(plot, extent, bins, labels) {
+  plot.extent = extent;
+  plot.counts = new Uint32Array(bins);
+  plot.binWidth = 2 * extent / bins;
+  plot.labels = labels;
+  plot.top = 0;
+}
+
+function histogram(plot, sample) {
+  const { counts, extent, binWidth } = plot;
+  counts.fill(0);
+  for (const x of sample) {
+    const b = Math.floor((x + extent) / binWidth);
+    counts[Math.min(b, counts.length - 1)]++;
+  }
+  plot.unit = 1 / (sample.length * binWidth);
+  const peak = Math.max(plot.reference(0), Math.max(...counts) * plot.unit);
+  // Expand immediately, but wait for a sustained drop before shrinking the axis.
+  plot.lowFrames = peak < plot.top * .55 ? plot.lowFrames + 1 : 0;
+  if (peak > plot.top * .97 || plot.lowFrames >= 12) {
+    const target = peak * 1.16;
+    const quantum = target < 1 ? .1 : target < 3 ? .2 : target < 6 ? .5 : 1;
+    plot.top = Math.ceil(target / quantum) * quantum;
+    plot.lowFrames = 0;
+  }
+  draw(plot);
+}
+
+function draw(plot) {
+  const { canvas, ctx, top, counts, unit, extent, color, labels, pointer, tip } = plot;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  if (!w || !h || !top) return;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const left = 38, right = w - 28, base = h - 26, width = right - left;
+  const y = density => base - (base - 18) * density / top;
+  const dx = width / counts.length;
+  const showMass = plot === frequency && discrete;
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#777';
+  ctx.lineWidth = 1;
+  const divisions = Math.round(100 * top) % 4 === 0 ? 4 : 5;
+  for (let k = 0; k <= divisions; k++) {
+    const value = k * top / divisions;
+    const py = y(value);
+    ctx.strokeStyle = '#eee';
+    ctx.beginPath();
+    ctx.moveTo(left, py);
+    ctx.lineTo(right, py);
+    ctx.stroke();
+    ctx.fillText(k ? value.toFixed(2) : '0', left - 8, py);
+  }
+  ctx.textAlign = 'center';
+  labels.forEach((text, i) => {
+    const px = left + (showMass ? (i + .5) * dx : width * i / (labels.length - 1));
+    ctx.beginPath();
+    ctx.moveTo(px, 18);
+    ctx.lineTo(px, base);
+    ctx.stroke();
+    ctx.fillText(text, px, base + 15);
+  });
+  ctx.font = 'italic 14px serif';
+  ctx.fillText(plot === phase ? 'θ' : 'ω', w - 10, base + 15);
+
+  if (showMass) {
+    // Separate bars show the fraction of particles at each possible frequency.
+    ctx.font = '12px system-ui, sans-serif';
+    counts.forEach((n, i) => {
+      const px = left + (i + .5) * dx;
+      const py = y(n * unit);
+      ctx.fillStyle = color + 'b0';
+      ctx.fillRect(px - dx * .28, py, dx * .56, base - py);
+      ctx.fillStyle = '#333';
+      ctx.fillText((n * unit).toFixed(3), px, 9);
+    });
+    ctx.beginPath();
+    ctx.moveTo(left, y(1/3));
+    ctx.lineTo(right, y(1/3));
+  } else {
+    // Faint bars encode the raw data. Join bin centers across the periodic seam.
+    ctx.fillStyle = color + '16';
+    counts.forEach((n, i) => {
+      const py = y(n * unit);
+      ctx.fillRect(left + i*dx, py, dx - .75, base - py);
+    });
+    const seam = plot.extent === PI ? (counts[0] + counts[counts.length-1]) * unit / 2 : 0;
+    ctx.beginPath();
+    ctx.moveTo(left, y(seam));
+    counts.forEach((n, i) => ctx.lineTo(left + (i+.5)*dx, y(n * unit)));
+    ctx.lineTo(right, y(seam));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const x = (i / 100 - 1) * extent;
+      ctx.lineTo(left + width * i / 200, y(plot.reference(x)));
+    }
+  }
+  ctx.strokeStyle = '#555';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  tip.hidden = pointer === null || pointer < left || pointer >= right;
+  if (!tip.hidden) {
+    const i = Math.floor((pointer - left) / dx);
+    const lo = i * plot.binWidth - extent;
+    const density = counts[i] * unit;
+    ctx.fillStyle = color + '30';
+    ctx.fillRect(left + i*dx, 18, dx, base - 18);
+    tip.textContent = showMass
+      ? 'ω = ' + labels[i] + '\nCount  ' + counts[i] + '\nProbability  ' + density.toFixed(4)
+      : '[' + lo.toFixed(2) + ', ' + (lo + plot.binWidth).toFixed(2)
+      + ')\nCount  ' + counts[i] + '\nDensity  ' + density.toFixed(4);
+    tip.style.top = '10px';
+    tip.style.left = Math.max(0, pointer + 14 + tip.offsetWidth > w
+      ? pointer - tip.offsetWidth - 14 : pointer + 14) + 'px';
+  }
+}
+
+function render() {
+  histogram(phase, theta);
+  const time = String(Math.floor(steps * DT));
+  if (byId('clock').textContent !== time) byId('clock').textContent = time;
+}
+
+function restart() {
+  theta.set(initial);
+  steps = remainder = 0;
+  lastTime = undefined;
+  phase.top = 0;
+  measure();
+  render();
+}
+
+function drawPhases() {
+  const uniform = byId('initial').value === 'uniform';
+  for (let i = 0; i < N; i++) {
+    initial[i] = uniform ? TAU * Math.random() - PI : wrap(normal());
+  }
+}
+
+function drawFrequencies() {
+  if (discrete) {
+    for (let i = 0; i < N; i++) omega[i] = support[Math.floor(Math.random() * 3)];
+    // Unit-width bins centered at -1, 0 and 1 give probabilities count / N.
+    configure(frequency, 1.5, 3, support);
+    frequency.reference = () => 1 / 3;
+    byId('frequency-label').textContent = 'sample proportions';
+    byId('law').textContent = 'probability 1/3 each';
+  } else {
+    let extent = 4;
+    for (let i = 0; i < N; i++) {
+      omega[i] = normal();
+      extent = Math.max(extent, Math.ceil(Math.abs(omega[i])));
+    }
+    configure(frequency, extent, phase.counts.length, [-extent, -extent/2, 0, extent/2, extent]);
+    frequency.reference = normalDensity;
+    byId('frequency-label').textContent = 'frequency density ω';
+    byId('law').textContent = 'standard normal';
+  }
+  histogram(frequency, omega);
+}
+
+function initialize() {
+  N = byId('count').valueAsNumber;
+  theta = new Float64Array(N);
+  initial = new Float64Array(N);
+  omega = new Float64Array(N);
+  cosines = new Float64Array(N);
+  sines = new Float64Array(N);
+  const bins = Math.max(12, 2 * Math.round(Math.sqrt(N)/2));
+  configure(phase, PI, bins, angleLabels);
+  drawPhases();
+  drawFrequencies();
+  restart();
+}
+
+function updateParameters() {
+  sigma = byId('sigma').valueAsNumber;
+  delta = byId('delta').valueAsNumber;
+  for (const input of document.querySelectorAll('#controls input[type=range]')) {
+    const v = input.valueAsNumber;
+    byId(input.id + '-val').textContent = input.id === 'count' ? v : v.toFixed(3);
+  }
+  if (N !== byId('count').valueAsNumber) initialize();
+}
+
+function frame(now) {
+  if (!running) return;
+  // Accumulate elapsed milliseconds, limiting catch-up after a stall.
+  if (lastTime !== undefined) remainder += Math.min(100, now - lastTime);
+  lastTime = now;
+  const n = Math.floor(remainder / STEP_MS);
+  remainder -= n * STEP_MS;
+  for (let i = 0; i < n; i++) {
+    step();
+    if (steps % PLOT_STEPS === 0) render();
+  }
+  animation = requestAnimationFrame(frame);
+}
+
+let animation;
+byId('toggle').addEventListener('click', () => {
+  running = !running;
+  byId('toggle').textContent = running ? 'Pause' : 'Play';
+  lastTime = undefined;
+  if (running) animation = requestAnimationFrame(frame);
+  else {
+    cancelAnimationFrame(animation);
+    if (steps % PLOT_STEPS !== 0) render();
+  }
+});
+for (const id of ['gaussian', 'discrete']) {
+  byId(id).addEventListener('click', () => {
+    const next = id === 'discrete';
+    if (next === discrete) return;
+    discrete = next;
+    for (const button of [byId('gaussian'), byId('discrete')]) {
+      button.classList.toggle('on', button.id === id);
+      button.setAttribute('aria-pressed', button.id === id);
+    }
+    drawFrequencies();
+    restart();
+  });
+}
+byId('restart').addEventListener('click', restart);
+byId('resample').addEventListener('click', () => { drawFrequencies(); restart(); });
+byId('initial').addEventListener('change', () => { drawPhases(); restart(); });
+byId('controls').addEventListener('input', updateParameters);
+window.addEventListener('resize', () => { draw(phase); draw(frequency); });
+updateParameters();
+animation = requestAnimationFrame(frame);
+</script>
+</body>
+</html>
