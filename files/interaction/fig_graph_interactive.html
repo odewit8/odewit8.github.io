@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coupled FHRHR units: noise and interactions</title>
+<style>
+  .fhrh { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #222; max-width: 980px; margin: 0 auto; padding: 12px; }
+  .fhrh h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .fhrh p.sub { margin: 0 0 12px; color: #555; font-size: 0.9rem; }
+  .fhrh .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .fhrh .plot { flex: 1 1 520px; min-width: 300px; }
+  .fhrh canvas { width: 100%; display: block; }
+  .fhrh canvas { height: 320px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+  .fhrh .legend { font-size: 0.85rem; color: #444; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .fhrh .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+  .fhrh .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin-top: 14px; font-size: 0.9rem; }
+  .fhrh .controls label { display: flex; flex-direction: column; gap: 3px; }
+  .fhrh .controls label.inline { flex-direction: row; align-items: center; gap: 6px; }
+  .fhrh .presets, .fhrh .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .fhrh button { font: inherit; font-size: 0.85rem; padding: 5px 10px; border: 1px solid #bbb; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
+  .fhrh button:hover { background: #ececec; }
+  .fhrh button.on { background: #1f77b4; border-color: #1f77b4; color: #fff; }
+  .fhrh .stats { font-size: 0.8rem; color: #666; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .fhrh .stats.warn { color: #b45309; }
+  .fhrh .title { font-weight: 600; font-size: 0.9rem; margin-top: 16px; }
+  .fhrh .title + .presets, .fhrh .title + .controls { margin-top: 6px; }
+  .fhrh .paperfig { display: block; width: 100%; max-width: 820px; margin: 22px auto 0; }
+  .fhrh .note { font-size: 0.8rem; color: #666; line-height: 1.35; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.getElementById('fhrh-demo'), {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+</head>
+<body>
+
+<div class="fhrh" id="fhrh-demo">
+  <h2>Coupled FitzHugh–Rinzel–Hindmarsh–Rose units</h2>
+  <p class="sub">$\mathrm{d}X_t^i=\delta F(X_t^i)\,\mathrm{d}t-\nabla W\ast\mu_t^N(X_t^i)\,\mathrm{d}t+\sqrt{2\sigma}\,\mathrm{d}B_t^i$,
+     $W(x)=\frac{1}{2}|x|^2$, $\delta=0.1$, $F$ is as in the paper, simulated live with Euler–Maruyama in your browser.</p>
+
+  <div class="row">
+    <div class="plot">
+      <canvas id="fhrh-canvas"></canvas>
+      <div class="legend">
+        <span><i style="background:#1f77b4;height:4px"></i>mean $\bar{x}(t)$</span>
+        <span><i style="background:#d62728"></i>$x^{i_1}(t)$</span>
+        <span><i style="background:#2ca02c"></i>$x^{i_2}(t)$</span>
+        <span><i style="background:#9467bd"></i>$x^{i_3}(t)$</span>
+        <span id="fhrh-ref-legend"><i style="background:repeating-linear-gradient(90deg,#555 0 5px,transparent 5px 9px)"></i>modified flow $\delta F_{\sigma,W}$</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="title">Paper scenarios</div>
+  <div class="presets">
+    <button data-preset="a">(a) No interactions, no noise</button>
+    <button data-preset="b1">Interactions, $\sigma = 0.006$</button>
+    <button data-preset="b2">(b) Interactions, $\sigma = 0.03$</button>
+  </div>
+
+  <div class="title">Custom parameters</div>
+  <div class="controls">
+    <label class="inline"><input type="checkbox" id="fhrh-inter"> interactions $W(x)=\frac{1}{2}|x|^2$</label>
+    <label><span>noise $\sigma=$ <span id="fhrh-sigma-val"></span></span>
+      <input type="range" id="fhrh-sigma" min="0" max="0.06" step="0.001"></label>
+    <label>number of units $N$
+      <select id="fhrh-n"><option>100</option><option>500</option><option>1000</option><option selected>5000</option><option>10000</option></select>
+      <span class="note">Note $N\to\infty$ is the actual scenario of the paper's theorem.</span></label>
+    <label>speed: <span id="fhrh-speed-val"></span> time units / s
+      <input type="range" id="fhrh-speed" min="10" max="200" step="10" value="120">
+      <span class="note">The speed is limited by computing power.</span></label>
+    <label class="inline"><input type="checkbox" id="fhrh-ref" checked> show modified flow $\delta F_{\sigma,W}$</label>
+  </div>
+
+  <div class="buttons">
+    <button id="fhrh-play">Pause</button>
+    <button id="fhrh-reset">Restart</button>
+  </div>
+  <div class="stats" id="fhrh-statsbox">$\Delta t = 0.01$ &nbsp;·&nbsp; <span id="fhrh-stats"></span></div>
+
+  <img class="paperfig" src="fig_graph.png" alt="Schematic of the units as a graph: (a) no interactions, no noise; (b) interactions with noise">
+</div>
+
+<script>
+(function () {
+  // ---------------- model (parameters as in the paper) ----------------
+  const P = { a: 0.1, I: 1.36, b: 1.0, delta: 0.1 };
+  const DT = 0.01;                    // paper uses 1e-3; 1e-2 changes the period by < 0.5%
+  const MU0 = [-1.51, -10.62, 1.04];  // initial mean, covariance 0.1 I
+  const SD0 = Math.sqrt(0.1);
+  const WINDOW = 5000;                // time span of the plot; the newest point sits in the middle
+  const SAMPLE = 2;                   // store a plot point every SAMPLE time units
+  const STEPS_PER_SAMPLE = Math.round(SAMPLE / DT);
+  const TRACKED = [6, 4, 2];          // particles drawn as x^{i1}, x^{i2}, x^{i3}
+  const COLORS = ['#d62728', '#2ca02c', '#9467bd'];
+
+  const st = {
+    N: 5000, sigma: 0.03, inter: true, speed: 120, showRef: true, running: true,
+    X: null, Y: null, Z: null, t: 0, k: 0,
+    ref: [0, 0, 0],
+    buf: [],                          // {t, m, p0, p1, p2, r}
+  };
+
+  // standard normals: Box-Muller fills a table once, then a xorshift generator picks entries (much faster).
+  // The table is made exactly symmetric (g and -g) with variance exactly 1: even a tiny bias in the noise
+  // acts as a drift that swamps the slow z equation.
+  const NT = 1 << 18, H = NT / 2, TABLE = new Float64Array(NT);
+  let ss = 0;
+  for (let i = 0; i < H; i += 2) {
+    const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+    TABLE[i] = r * Math.cos(2 * Math.PI * v); TABLE[i + 1] = r * Math.sin(2 * Math.PI * v);
+    ss += TABLE[i] * TABLE[i] + TABLE[i + 1] * TABLE[i + 1];
+  }
+  const scale = 1 / Math.sqrt(ss / H);
+  for (let i = 0; i < H; i++) { TABLE[i] *= scale; TABLE[i + H] = -TABLE[i]; }
+  let seed = (Math.random() * 4294967295) >>> 0 || 1;
+  function gauss() {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return TABLE[(seed >>> 0) & (NT - 1)];
+  }
+
+  function reset() {
+    const N = st.N;
+    st.X = new Float64Array(N); st.Y = new Float64Array(N); st.Z = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      st.X[i] = MU0[0] + SD0 * gauss(); st.Y[i] = MU0[1] + SD0 * gauss(); st.Z[i] = MU0[2] + SD0 * gauss();
+    }
+    st.ref = MU0.slice(); st.t = 0; st.k = 0; st.buf = [];
+    sample();
+  }
+
+  function mean() {
+    const { X, Y, Z, N } = st; let mx = 0, my = 0, mz = 0;
+    for (let i = 0; i < N; i++) { mx += X[i]; my += Y[i]; mz += Z[i]; }
+    return [mx / N, my / N, mz / N];
+  }
+
+  function step() {
+    const { X, Y, Z, N } = st, a = P.a, I = P.I, b = P.b;
+    const d = P.delta * DT, s = Math.sqrt(2 * st.sigma * DT), noisy = st.sigma > 0;
+    let mx = 0, my = 0, mz = 0, c = 0;
+    if (st.inter) { [mx, my, mz] = mean(); c = DT; }       // grad W * mu = x - mean, for W(x) = |x|^2 / 2
+    for (let i = 0; i < N; i++) {
+      const x = X[i], y = Y[i], z = Z[i];
+      const fx = y - x * x * x - a * x + 2.9 * x * x + I - z;
+      const fy = b - 5 * x * x - y;
+      const fz = 0.01 * (4 * (x + 1.6) - z);
+      let nx = x + d * fx - c * (x - mx), ny = y + d * fy - c * (y - my), nz = z + d * fz - c * (z - mz);
+      if (noisy) { nx += s * gauss(); ny += s * gauss(); nz += s * gauss(); }
+      X[i] = nx; Y[i] = ny; Z[i] = nz;
+    }
+    // modified intrinsic flow F_{sigma,W} (deterministic ODE)
+    const sg = st.sigma, [x, y, z] = st.ref;
+    st.ref = [
+      x + d * (y - x * x * x - (a + 3 * sg) * x + 2.9 * x * x + (I + 2.9 * sg) - z),
+      y + d * ((b - 5 * sg) - 5 * x * x - y),
+      z + d * (0.01 * (4 * (x + 1.6) - z)),
+    ];
+    st.t += DT; st.k++;
+    if (st.k % STEPS_PER_SAMPLE === 0) sample();
+  }
+
+  function sample() {
+    st.buf.push({ t: st.t, m: mean()[0], p: TRACKED.map(i => st.X[i % st.N]), r: st.ref[0] });
+    while (st.buf.length && st.buf[0].t < st.t - WINDOW / 2) st.buf.shift();
+  }
+
+  // ---------------- plot ----------------
+  const canvas = document.getElementById('fhrh-canvas'), ctx = canvas.getContext('2d');
+  const YMIN = -2.0, YMAX = 1.7;
+  function drawPlot() {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const L = 38, R = 10, T = 10, B = 26, pw = w - L - R, ph = h - T - B;
+    const t0 = st.t - WINDOW / 2, t1 = st.t + WINDOW / 2;
+    const X = t => L + (t - t0) / WINDOW * pw, Y = v => T + (YMAX - v) / (YMAX - YMIN) * ph;
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#777'; ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+    for (let v = -2; v <= 1.5; v += 0.5) {
+      ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText(v.toFixed(1), L - 5, Y(v) + 4);
+    }
+    ctx.textAlign = 'center';
+    for (let tt = Math.max(0, Math.ceil(t0 / 500) * 500); tt <= t1; tt += 500) {
+      ctx.beginPath(); ctx.moveTo(X(tt), T); ctx.lineTo(X(tt), T + ph); ctx.stroke();
+      ctx.fillText(tt, X(tt), T + ph + 15);
+    }
+    ctx.textAlign = 'right'; ctx.font = 'italic 14px KaTeX_Math, serif'; ctx.fillText('t', L + pw, T + ph + 15);
+    const line = (get, color, width, dash) => {
+      ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = width;
+      st.buf.forEach((p, i) => { const x = X(p.t), y = Y(get(p)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    ctx.strokeStyle = '#bbb'; ctx.setLineDash([3, 3]);              // "now" marker at the centre
+    ctx.beginPath(); ctx.moveTo(X(st.t), T); ctx.lineTo(X(st.t), T + ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+    COLORS.forEach((c, j) => { ctx.globalAlpha = 0.55; line(p => p.p[j], c, 1); });
+    ctx.globalAlpha = 1;
+    if (st.showRef && st.inter) line(p => p.r, '#555', 1.5, [5, 4]);
+    line(p => p.m, '#1f77b4', 2.5);
+    ctx.restore();
+  }
+
+  // ---------------- controls ----------------
+  const $ = id => document.getElementById(id);
+  const ui = { inter: $('fhrh-inter'), sigma: $('fhrh-sigma'), sigmaVal: $('fhrh-sigma-val'), n: $('fhrh-n'),
+               speed: $('fhrh-speed'), speedVal: $('fhrh-speed-val'), ref: $('fhrh-ref'), play: $('fhrh-play'),
+               reset: $('fhrh-reset'), stats: $('fhrh-stats'), refLegend: $('fhrh-ref-legend') };
+  function syncUI() {
+    ui.inter.checked = st.inter; ui.sigma.value = st.sigma; ui.sigmaVal.textContent = st.sigma.toFixed(3);
+    ui.n.value = st.N; ui.speed.value = st.speed; ui.speedVal.textContent = st.speed; ui.ref.checked = st.showRef;
+    ui.play.textContent = st.running ? 'Pause' : 'Play';
+    ui.refLegend.style.display = st.showRef && st.inter ? '' : 'none';
+    document.querySelectorAll('#fhrh-demo [data-preset]').forEach(b => b.classList.toggle('on',
+      (b.dataset.preset === 'a' && !st.inter && st.sigma === 0) ||
+      (b.dataset.preset === 'b1' && st.inter && st.sigma === 0.006) ||
+      (b.dataset.preset === 'b2' && st.inter && st.sigma === 0.03)));
+  }
+  ui.inter.onchange = () => { st.inter = ui.inter.checked; syncUI(); };
+  ui.sigma.oninput = () => { st.sigma = +ui.sigma.value; syncUI(); };
+  ui.n.onchange = () => { st.N = +ui.n.value; reset(); syncUI(); };
+  ui.speed.oninput = () => { st.speed = +ui.speed.value; syncUI(); };
+  ui.ref.onchange = () => { st.showRef = ui.ref.checked; syncUI(); };
+  ui.play.onclick = () => { st.running = !st.running; syncUI(); };
+  ui.reset.onclick = () => { reset(); syncUI(); };
+  document.querySelectorAll('#fhrh-demo [data-preset]').forEach(b => b.onclick = () => {
+    const p = b.dataset.preset;
+    st.inter = p !== 'a'; st.sigma = p === 'a' ? 0 : p === 'b1' ? 0.006 : 0.03;
+    reset(); st.running = true; syncUI();
+  });
+
+  // ---------------- main loop: simulate within a time budget, then draw ----------------
+  let last = performance.now(), owed = 0, rateSteps = 0, rateTime = 0, shownRate = 0, limited = false;
+  function frame(now) {
+    const dtReal = Math.min(0.1, (now - last) / 1000); last = now;
+    if (st.running) {
+      owed += st.speed * dtReal / DT;
+      const start = performance.now(); let done = 0;
+      while (owed >= 1 && performance.now() - start < 12) {
+        for (let j = 0; j < 20 && owed >= 1; j++) { step(); owed--; done++; }
+      }
+      limited = owed > 1;
+      if (limited) owed = 0;                    // drop what we could not do instead of piling up
+      rateSteps += done; rateTime += dtReal;
+      if (rateTime > 0.5) { shownRate = rateSteps / rateTime; rateSteps = 0; rateTime = 0; }
+    }
+    drawPlot();
+    ui.stats.parentNode.className = 'stats' + (limited ? ' warn' : '');
+    ui.stats.textContent = `t = ${st.t.toFixed(0)}  ·  ${Math.round(shownRate).toLocaleString()} steps/s  ·  ` +
+      `${(shownRate * st.N / 1e6).toFixed(1)} M particle-steps/s` +
+      (limited ? '  ·  CPU-limited: running slower than the chosen speed' : '');
+    requestAnimationFrame(frame);
+  }
+
+  reset(); syncUI(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
